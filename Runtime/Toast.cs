@@ -37,9 +37,9 @@ namespace Hanli.UI
         }
         #endregion
 
-        // 可在 Unity 编辑器中配置的默认消息模式
+        // 可在 Unity 编辑器中配置的默认消息模板
         [Header("默认的消息配置")]
-        [Tooltip("用于显示消息的预制件。请在根文件夹中选择一个预制件。您还可以创建自己的消息预制件")]
+        [Tooltip("用于生成消息的场景内模板。通过 GameObject/UI/Hanli/Toast 创建时会自动配置。")]
         public Transform messagePrefab;
 
         [Tooltip("倒计时图像将作为计时器显示在消息上")]
@@ -175,6 +175,12 @@ namespace Hanli.UI
 
         private void ShowInternal(string messageText, float timerInSeconds, MessageType type)
         {
+            if (messagePrefab == null)
+            {
+                Debug.LogError("Toast: 未配置消息模板。请通过 GameObject/UI/Hanli/Toast 创建组件，或手动指定 messagePrefab。");
+                return;
+            }
+
             // 隐藏任何现有消息
             Hide();
 
@@ -182,7 +188,7 @@ namespace Hanli.UI
             if (timerInSeconds <= -1)
                 timerInSeconds = defaultShowTime;
 
-            // 实例化消息预制件并进行配置
+            // 实例化场景内消息模板并进行配置
             Transform message = Instantiate(messagePrefab, transform);
             message.gameObject.SetActive(true);
             message.name = $"Message {_messageCounter++}";
