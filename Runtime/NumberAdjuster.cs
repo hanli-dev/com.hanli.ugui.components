@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace Hanli.UI
 {
     /// <summary>
-    /// 用于微调浮点数值的组件
+    /// 提供输入框、步长按钮和数值变化事件的数字调节组件。
     /// </summary>
-    public class FineTuneFloatValue : MonoBehaviour
+    public class NumberAdjuster : MonoBehaviour
     {
         [SerializeField]
         private float value = 0f;
@@ -63,7 +63,7 @@ namespace Hanli.UI
             }
             if (inputField == null)
             {
-                Debug.LogError("FineTuneFloatValue: InputField not assigned!");
+                Debug.LogError("NumberAdjuster: InputField not assigned!");
                 return;
             }
             inputField.text = value.ToString("F6");

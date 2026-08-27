@@ -9,49 +9,87 @@ using Object = UnityEngine.Object;
 namespace Hanli.UI.Editor
 {
     /// <summary>
-    /// 在编辑器菜单中创建完整的浮点数微调控件，不依赖包内 Prefab。
+    /// 在编辑器菜单中创建完整的数字调节器，不依赖包内 Prefab。
     /// </summary>
-    internal static class FineTuneFloatValueMenu
+    internal static class NumberAdjusterMenu
     {
-        private const string MenuPath = "GameObject/UI/Hanli/Fine Tune Float Value";
+        private const string MenuPath = "GameObject/UI/Hanli/Number Adjuster";
+        private const string SimpleMenuPath = "GameObject/UI/Hanli/Number Adjuster - Simple";
         private const string BackgroundSpritePath = "UI/Skin/Background.psd";
         private const float DefaultStep = 0.001f;
 
         private static readonly Color TextColor = new Color32(50, 50, 50, 255);
-        private static readonly Vector2 RootSize = new Vector2(690f, 40f);
+        private static readonly Vector2 FullRootSize = new Vector2(650f, 40f);
+        private static readonly Vector2 SimpleRootSize = new Vector2(480f, 40f);
+        private static readonly Vector2 GroupSize = new Vector2(160f, 40f);
+        private static readonly Vector2 StepLabelSize = new Vector2(90f, 30f);
 
         [MenuItem(MenuPath, false, 2102)]
-        private static void Create(MenuCommand menuCommand)
+        private static void CreateFull(MenuCommand menuCommand)
+        {
+            Create(menuCommand, true);
+        }
+
+        [MenuItem(SimpleMenuPath, false, 2103)]
+        private static void CreateSimple(MenuCommand menuCommand)
+        {
+            Create(menuCommand, false);
+        }
+
+        private static void Create(MenuCommand menuCommand, bool includeFineGroup)
         {
             Sprite backgroundSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(BackgroundSpritePath);
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             GameObject root = ObjectFactory.CreateGameObject(
-                "Fine Tune Float Value",
+                includeFineGroup ? "Number Adjuster" : "Number Adjuster - Simple",
                 typeof(RectTransform),
                 typeof(HorizontalLayoutGroup),
-                typeof(FineTuneFloatValue));
+                typeof(NumberAdjuster));
             root.layer = LayerMask.NameToLayer("UI");
 
-            SetRect(root, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, RootSize);
+            Vector2 rootSize = includeFineGroup ? FullRootSize : SimpleRootSize;
+            SetRect(root, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, rootSize);
             ConfigureLayout(root.GetComponent<HorizontalLayoutGroup>());
 
             CreateText("Label", root.transform, "Value", 24, TextAnchor.MiddleRight, TextColor, new Vector2(100f, 40f), font);
             InputField inputField = CreateInputField(root.transform, backgroundSprite, font);
-            HoldableButton decreaseButton = CreateButton("Decrease", root.transform, "-", backgroundSprite, font);
-            Text stepLabel = CreateText("Step", root.transform, DefaultStep.ToString(), 20, TextAnchor.MiddleCenter, TextColor, new Vector2(100f, 40f), font);
-            HoldableButton increaseButton = CreateButton("Increase", root.transform, "+", backgroundSprite, font);
-            HoldableButton decreaseFineButton = CreateButton("Decrease Fine", root.transform, "-", backgroundSprite, font);
-            Text fineStepLabel = CreateText("Fine Step", root.transform, (DefaultStep * 0.1f).ToString(), 20, TextAnchor.MiddleCenter, TextColor, new Vector2(100f, 40f), font);
-            HoldableButton increaseFineButton = CreateButton("Increase Fine", root.transform, "+", backgroundSprite, font);
+            CreateButtonGroup(
+                "Group",
+                root.transform,
+                DefaultStep.ToString(),
+                backgroundSprite,
+                font,
+                out HoldableButton decreaseButton,
+                out Text stepLabel,
+                out HoldableButton increaseButton);
 
-            FineTuneFloatValue fineTune = root.GetComponent<FineTuneFloatValue>();
-            AssignReferences(fineTune, inputField, decreaseButton, increaseButton, stepLabel, fineStepLabel);
-            UnityEventTools.AddPersistentListener(decreaseFineButton.onClick, fineTune.SubtractStep10Percent);
-            UnityEventTools.AddPersistentListener(increaseFineButton.onClick, fineTune.AddStep10Percent);
+            Text fineStepLabel = null;
+            HoldableButton decreaseFineButton = null;
+            HoldableButton increaseFineButton = null;
+            if (includeFineGroup)
+            {
+                CreateButtonGroup(
+                    "Group Fine",
+                    root.transform,
+                    (DefaultStep * 0.1f).ToString(),
+                    backgroundSprite,
+                    font,
+                    out decreaseFineButton,
+                    out fineStepLabel,
+                    out increaseFineButton);
+            }
+
+            NumberAdjuster numberAdjuster = root.GetComponent<NumberAdjuster>();
+            AssignReferences(numberAdjuster, inputField, decreaseButton, increaseButton, stepLabel, fineStepLabel);
+            if (includeFineGroup)
+            {
+                UnityEventTools.AddPersistentListener(decreaseFineButton.onClick, numberAdjuster.SubtractStep10Percent);
+                UnityEventTools.AddPersistentListener(increaseFineButton.onClick, numberAdjuster.AddStep10Percent);
+            }
 
             PlaceUnderCanvas(root, menuCommand.context as GameObject);
-            Undo.RegisterFullObjectHierarchyUndo(root, "Create Fine Tune Float Value");
+            Undo.RegisterFullObjectHierarchyUndo(root, "Create Number Adjuster");
             Selection.activeGameObject = root;
         }
 
@@ -83,6 +121,34 @@ namespace Hanli.UI.Editor
             inputField.placeholder = placeholder;
             inputField.contentType = InputField.ContentType.DecimalNumber;
             return inputField;
+        }
+
+        private static void CreateButtonGroup(
+            string name,
+            Transform parent,
+            string stepText,
+            Sprite backgroundSprite,
+            Font font,
+            out HoldableButton decreaseButton,
+            out Text stepLabel,
+            out HoldableButton increaseButton)
+        {
+            GameObject group = CreateUIObject(name, parent, typeof(Image), typeof(HorizontalLayoutGroup));
+            SetRect(group, Vector2.zero, Vector2.zero, Vector2.one * 0.5f, Vector2.zero, GroupSize);
+            ConfigureImage(group.GetComponent<Image>(), backgroundSprite);
+
+            HorizontalLayoutGroup layout = group.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(5, 5, 5, 5);
+            layout.spacing = 0f;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+
+            decreaseButton = CreateButton("Decrease", group.transform, "-", backgroundSprite, font);
+            stepLabel = CreateText("Step", group.transform, stepText, 20, TextAnchor.MiddleCenter, TextColor, StepLabelSize, font);
+            increaseButton = CreateButton("Increase", group.transform, "+", backgroundSprite, font);
         }
 
         private static HoldableButton CreateButton(string name, Transform parent, string label, Sprite backgroundSprite, Font font)
@@ -124,14 +190,14 @@ namespace Hanli.UI.Editor
         }
 
         private static void AssignReferences(
-            FineTuneFloatValue fineTune,
+            NumberAdjuster numberAdjuster,
             InputField inputField,
             Button decreaseButton,
             Button increaseButton,
             Text stepLabel,
             Text fineStepLabel)
         {
-            SerializedObject serializedObject = new SerializedObject(fineTune);
+            SerializedObject serializedObject = new SerializedObject(numberAdjuster);
             serializedObject.FindProperty("inputField").objectReferenceValue = inputField;
             serializedObject.FindProperty("decreaseButton").objectReferenceValue = decreaseButton;
             serializedObject.FindProperty("increaseButton").objectReferenceValue = increaseButton;
@@ -187,7 +253,7 @@ namespace Hanli.UI.Editor
         {
             GameObject parent = GetCanvasParent(context);
             GameObjectUtility.EnsureUniqueNameForSibling(root);
-            Undo.SetTransformParent(root.transform, parent.transform, "Create Fine Tune Float Value");
+            Undo.SetTransformParent(root.transform, parent.transform, "Create Number Adjuster");
 
             RectTransform rect = root.GetComponent<RectTransform>();
             rect.anchoredPosition3D = Vector3.zero;
@@ -214,7 +280,7 @@ namespace Hanli.UI.Editor
             {
                 Selection.activeGameObject = previousSelection;
                 Object.DestroyImmediate(canvasObject);
-                throw new InvalidOperationException("无法创建浮点数微调控件：当前场景中没有可用的 Canvas。");
+                throw new InvalidOperationException("无法创建数字调节器：当前场景中没有可用的 Canvas。");
             }
 
             return canvasObject;
