@@ -4,11 +4,35 @@
 
 ## 已有组件
 
+- 圆角图形 Box Image
 - 数字调节器
 - 支持长按的按钮
 - Toast 消息提示
 - UI 可见性控制
 - 响应式网格布局
+
+## 创建 Box Image
+
+通过 `GameObject > UI > Hanli > Box Image` 创建 100 × 100 的白色矩形，初始圆角为 8。也可以直接在空的 UI 节点上添加 `BoxImage`。组件继承 `MaskableGraphic`，能作为按钮的 Target Graphic，不创建内容节点，也不管理布局。
+
+- **Source Image** 留空时绘制纯色。指定 Sprite 后可选拉伸（Stretch）、完整显示（Contain，留白透明）或居中裁剪（Cover）。图集请使用矩形打包并关闭旋转。
+- **Corner Radius** 勾选 Uniform 统一设置半径，取消后可分别设置左上、右上、左下、右下。Percent 以短边为基准，50 表示圆形或胶囊形。相邻圆角过大时会等比例缩小。
+- **Border** 支持内描边、居中描边和外描边。将 Color 的透明度设为零即可得到空心轮廓。向外绘制的部分不改变 RectTransform，也不扩展点击区域。
+- **Advanced** 中的 Rounded 按圆角外轮廓检测点击，保留透明中心的点击区域。Maskable 控制是否接受父级 Mask 和 RectMask2D 裁剪。组件本身不裁剪子对象。
+
+```csharp
+box.color = new Color32(32, 32, 32, 200);
+box.Radius = 12f;
+box.BorderEnabled = true;
+box.BorderWidth = 2f;
+box.BorderColor = Color.white;
+box.BorderAlignment = BorderAlignment.Inside;
+box.RaycastShape = RaycastShape.Rounded;
+```
+
+设置 `box.CornerRadius = new CornerRadius(16, 16, 4, 4)` 可按左上、右上、右下、左下的顺序独立指定四角。再次设置 `Radius` 会恢复联动。
+
+所有实例共用 `Resources/Hanli/BoxImage.mat`。组件自动为所在 Canvas 启用 TexCoord1、TexCoord2、TexCoord3，增加该画布的顶点数据量。移除组件时保留这些通道，避免影响其他图形。
 
 ## 创建 Toast
 
