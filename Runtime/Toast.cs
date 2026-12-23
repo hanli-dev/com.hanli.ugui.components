@@ -5,22 +5,46 @@ using UnityEngine.UI;
 
 namespace Hanli.UI
 {
-    /// <summary>
-    /// Hierarchy Toast 对象控件. 使用此类调用 Show (及其重载) 和 Hide 方法.
-    /// 您可以处理公共静态变量来自定义消息在屏幕上的显示方式,
-    /// 但这样做, 您将覆盖所有后续消息的配置.
-    /// </summary>
+    /// <summary>管理场景中的单条提示消息。</summary>
     public class Toast : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         /// <summary>
         /// 声明消息在屏幕上的位置
         /// </summary>
-        public enum MessageAnchor { TopLeft, TopCenter, TopRight, Center, BottomLeft, BottomCenter, BottomRight }
+        public enum MessageAnchor
+        {
+            /// <summary>左上。</summary>
+            TopLeft,
+            /// <summary>顶部居中。</summary>
+            TopCenter,
+            /// <summary>右上。</summary>
+            TopRight,
+            /// <summary>居中。</summary>
+            Center,
+            /// <summary>左下。</summary>
+            BottomLeft,
+            /// <summary>底部居中。</summary>
+            BottomCenter,
+            /// <summary>右下。</summary>
+            BottomRight
+        }
 
         /// <summary>
         /// 消息类型
         /// </summary>
-        public enum MessageType { None, Success, Info, Warning, Error }
+        public enum MessageType
+        {
+            /// <summary>无图标。</summary>
+            None,
+            /// <summary>成功。</summary>
+            Success,
+            /// <summary>信息。</summary>
+            Info,
+            /// <summary>警告。</summary>
+            Warning,
+            /// <summary>错误。</summary>
+            Error
+        }
 
         #region Singleton Instance
         private static Toast _instance;
@@ -38,42 +62,48 @@ namespace Hanli.UI
         #endregion
 
         // 可在 Unity 编辑器中配置的默认消息模板
+        /// <summary>场景内的消息模板。</summary>
         [Header("默认的消息配置")]
         [Tooltip("用于生成消息的场景内模板。通过 GameObject/UI/Hanli/Toast 创建时会自动配置。")]
         public Transform messagePrefab;
 
-        [Tooltip("倒计时图像将作为计时器显示在消息上")]
-        public bool showTimerRender = true;
-
-        [Tooltip("将显示所有消息的最短时间。")]
+        /// <summary>默认显示秒数。</summary>
+        [Tooltip("默认显示秒数，零表示常驻。")]
         public float defaultShowTime = 3;
 
-        [Tooltip("角落的边距 X 和 Y。边距 X 不适用于居中消息。")]
+        [SerializeField, Tooltip("消息相对于父容器的默认位置。")]
+        private MessageAnchor anchor = MessageAnchor.TopRight;
+
+        /// <summary>消息与画布边缘的间距。</summary>
+        [Tooltip("相对父容器边缘的距离，居中的方向忽略边距。")]
         public Vector2 margin = new Vector2(20, 20);
 
-        [Tooltip("当鼠标光标悬停在 Toast 对象上时停止计时器")]
+        /// <summary>悬停时暂停自动关闭。</summary>
+        [Tooltip("当鼠标光标悬停在 Toast 对象上时停止自动关闭倒计时")]
         public bool stopOnOver = true;
 
+        /// <summary>点击时关闭消息。</summary>
         [Tooltip("单击时隐藏/关闭消息")]
         public bool hideOnClick = true;
-
-        [Tooltip("屏幕上的消息位置")]
-        private MessageAnchor anchor = MessageAnchor.TopRight;
 
         // 运行时状态
         private bool _isStopped = false;
         private bool _isHiding = false;
         private int _messageCounter = 0;
+        private Transform _currentMessage;
         private CanvasGroup _canvasGroup;
         private RectTransform _rectTransform;
 
         // 公共属性
+        /// <summary>备用显示时长。</summary>
         public const float MinimumShowTime = 2;
+        /// <summary>是否支持淡入淡出。</summary>
         public bool HasCanvasGroup => _instance && _instance._canvasGroup != null;
+        /// <summary>是否暂停自动关闭。</summary>
         public static bool isStoped => _instance ? _instance._isStopped : true;
 
         /// <summary>
-        /// 锚点控制
+        /// 获取或设置后续消息的显示位置。
         /// </summary>
         public static MessageAnchor Anchor { get => _instance.anchor; set => _instance.anchor = value; }
 
@@ -92,6 +122,12 @@ namespace Hanli.UI
 
             // 设置 toastNotification 对象以在任何环境中正常工作
             SetupToastObject();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+                _instance = null;
         }
 
         private void SetupToastObject()
@@ -127,20 +163,26 @@ namespace Hanli.UI
             }
         }
 
+        /// <summary>悬停时暂停自动关闭。</summary>
+        /// <param name="eventData">指针事件。</param>
         public void OnPointerEnter(PointerEventData eventData)
         {
-            // 如果启用了 stopOnOver, 则停止计时器
+            // 如果启用了 stopOnOver, 则停止自动关闭倒计时
             if (stopOnOver)
                 _isStopped = true;
         }
 
+        /// <summary>离开时恢复自动关闭。</summary>
+        /// <param name="eventData">指针事件。</param>
         public void OnPointerExit(PointerEventData eventData)
         {
-            // 如果启用了 stopOnOver, 则恢复计时器
+            // 如果启用了 stopOnOver, 则恢复自动关闭倒计时
             if (stopOnOver)
                 _isStopped = false;
         }
-        
+
+        /// <summary>按配置处理点击关闭。</summary>
+        /// <param name="eventData">指针事件。</param>
         public void OnPointerClick(PointerEventData eventData)
         {
             if (hideOnClick)
@@ -148,25 +190,33 @@ namespace Hanli.UI
         }
 
         #region Public Show Methods
-        // 消息文本
+        /// <summary>显示默认提示。</summary>
+        /// <param name="messageText">提示文本。</param>
         public static void Show(string messageText)
         {
             Instance?.ShowInternal(messageText, Instance.defaultShowTime, MessageType.Info);
         }
 
-        // 文本和计时器
+        /// <summary>按指定时长显示提示。</summary>
+        /// <param name="messageText">提示文本。</param>
+        /// <param name="timerInSeconds">显示秒数。</param>
         public static void Show(string messageText, float timerInSeconds)
         {
             Instance?.ShowInternal(messageText, timerInSeconds, MessageType.Info);
         }
 
-        // 文本和图标
+        /// <summary>显示指定类型的提示。</summary>
+        /// <param name="messageText">提示文本。</param>
+        /// <param name="type">消息类型。</param>
         public static void Show(string messageText, MessageType type)
         {
             Instance?.ShowInternal(messageText, Instance.defaultShowTime, type);
         }
 
-        // 完整参数
+        /// <summary>按指定类型和时长显示提示。</summary>
+        /// <param name="messageText">提示文本。</param>
+        /// <param name="timerInSeconds">显示秒数。</param>
+        /// <param name="type">消息类型。</param>
         public static void Show(string messageText, float timerInSeconds, MessageType type)
         {
             Instance?.ShowInternal(messageText, timerInSeconds, type);
@@ -182,14 +232,14 @@ namespace Hanli.UI
             }
 
             // 隐藏任何现有消息
-            Hide();
+            HideInternal();
 
-            // 如果未提供 timerInSeconds, 则将其设置为默认的 minimumMessageTime
             if (timerInSeconds <= -1)
                 timerInSeconds = defaultShowTime;
 
             // 实例化场景内消息模板并进行配置
             Transform message = Instantiate(messagePrefab, transform);
+            _currentMessage = message;
             message.gameObject.SetActive(true);
             message.name = $"Message {_messageCounter++}";
 
@@ -205,13 +255,11 @@ namespace Hanli.UI
                 return;
             }
 
-            Image background = message.Find("Background")?.GetComponent<Image>();
+            RectTransform background = message.Find("Background") as RectTransform;
             Transform icons = message.Find("Icons");
-            Image timer = message.Find("Timer")?.GetComponent<Image>();
-
             if (background == null)
             {
-                Debug.LogError("Toast: No Background Image found on message prefab.");
+                Debug.LogError("Toast: No Background found on message prefab.");
                 Destroy(message.gameObject);
                 return;
             }
@@ -219,7 +267,8 @@ namespace Hanli.UI
             // 在屏幕上配置新消息
             SetText(textComponent, messageText);
             SetMessageIcon(icons, type, background, textComponent);
-            SetupInvokeMessage(message, timer, timerInSeconds);
+            if (message.TryGetComponent(out ToastMessage notification))
+                notification.messageTime = timerInSeconds < 0 ? MinimumShowTime : timerInSeconds;
             SetMessagePositionOnScreen(background, message);
         }
 
@@ -257,108 +306,71 @@ namespace Hanli.UI
             }
         }
 
-        private void SetMessageIcon(Transform icons, MessageType type, Image background, Component textComponent)
+        private void SetMessageIcon(Transform icons, MessageType type, RectTransform background, Component textComponent)
         {
-            // 如果类型不为无
-            if (type != MessageType.None && icons != null)
+            Transform icon = type == MessageType.None ? null : icons?.Find(type.ToString());
+            if (icon != null && icon.TryGetComponent(out Image image))
             {
-                var iconName = type.ToString();
-                var iconTransform = icons.Find(iconName);
-                if (iconTransform != null)
-                {
-                    Image selectedIcon = iconTransform.GetComponent<Image>();
-                    if (selectedIcon != null)
-                        selectedIcon.enabled = true;
-                }
+                image.enabled = true;
+                return;
             }
-            // 如果类型为无, 则需要调整整个消息以删除背景中的多余空间
-            else if (icons != null)
-            {
-                RectTransform iconRect = icons.GetChild(0)?.GetComponent<RectTransform>();
-                if (iconRect != null)
-                {
-                    float iconSize = iconRect.sizeDelta.x;
-                    Vector2 backgroundSize = background.rectTransform.sizeDelta;
-                    backgroundSize = new Vector2(backgroundSize.x - iconSize - iconSize / 2, backgroundSize.y);
-                    background.rectTransform.sizeDelta = backgroundSize;
 
-                    // 调整文本位置
-                    if (textComponent is TextMeshProUGUI tmpText)
-                    {
-                        tmpText.rectTransform.sizeDelta *= 0.90f;
-                        tmpText.rectTransform.anchoredPosition = Vector2.zero;
-                    }
-                    else if (textComponent is Text uiText)
-                    {
-                        uiText.rectTransform.sizeDelta *= 0.90f;
-                        uiText.rectTransform.anchoredPosition = Vector2.zero;
-                    }
-                }
-            }
+            if (icons == null || icons.childCount == 0)
+                return;
+
+            RectTransform text = (RectTransform)textComponent.transform;
+            background.sizeDelta -= new Vector2(text.anchoredPosition.x * 2f, 0f);
+            text.anchoredPosition = new Vector2(0f, text.anchoredPosition.y);
         }
 
-        private void SetupInvokeMessage(Transform message, Image timer, float timerInSeconds)
+        private void SetMessagePositionOnScreen(RectTransform background, Transform message)
         {
-            ToastMessage toastNotificationMessage = message.GetComponent<ToastMessage>();
-            if (toastNotificationMessage != null && timer != null)
-            {
-                toastNotificationMessage.timerRectTransform = timer.rectTransform;
-                toastNotificationMessage.messageTime = timerInSeconds;
-
-                if (timer != null)
-                {
-                    timer.enabled = showTimerRender && timerInSeconds > 0;
-                }
-            }
-        }
-
-        private void SetMessagePositionOnScreen(Image background, Transform message)
-        {
-            Vector2 backgroundSize = background.rectTransform.sizeDelta;
+            Vector2 backgroundSize = background.sizeDelta;
             _rectTransform.sizeDelta = backgroundSize;
             message.GetComponent<RectTransform>().sizeDelta = backgroundSize;
 
-            switch (anchor)
-            {
-                case MessageAnchor.TopLeft:
-                    _rectTransform.anchorMax = new Vector2(0, 1);
-                    _rectTransform.anchorMin = new Vector2(0, 1);
-                    _rectTransform.anchoredPosition = new Vector2(margin.x, -backgroundSize.y - margin.y);
-                    break;
-                case MessageAnchor.TopRight:
-                    _rectTransform.anchorMax = new Vector2(1, 1);
-                    _rectTransform.anchorMin = new Vector2(1, 1);
-                    _rectTransform.anchoredPosition = new Vector2(-backgroundSize.x - margin.x, -backgroundSize.y - margin.y);
-                    break;
-                case MessageAnchor.TopCenter:
-                    _rectTransform.anchorMax = new Vector2(0.5f, 1);
-                    _rectTransform.anchorMin = new Vector2(0.5f, 1);
-                    _rectTransform.anchoredPosition = new Vector2(-backgroundSize.x / 2, -backgroundSize.y - margin.y);
-                    break;
-                case MessageAnchor.BottomLeft:
-                    _rectTransform.anchorMax = new Vector2(0, 0);
-                    _rectTransform.anchorMin = new Vector2(0, 0);
-                    _rectTransform.anchoredPosition = new Vector2(margin.x, margin.y);
-                    break;
-                case MessageAnchor.BottomCenter:
-                    _rectTransform.anchorMax = new Vector2(0.5f, 0);
-                    _rectTransform.anchorMin = new Vector2(0.5f, 0);
-                    _rectTransform.anchoredPosition = new Vector2(-backgroundSize.x / 2, margin.y);
-                    break;
-                case MessageAnchor.BottomRight:
-                    _rectTransform.anchorMax = new Vector2(1, 0);
-                    _rectTransform.anchorMin = new Vector2(1, 0);
-                    _rectTransform.anchoredPosition = new Vector2(-backgroundSize.x - margin.x, margin.y);
-                    break;
-                default: // 中心
-                    _rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                    _rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                    _rectTransform.anchoredPosition = new Vector2(-backgroundSize.x / 2, -backgroundSize.y / 2);
-                    break;
-            }
+            _rectTransform.anchorMin = _rectTransform.anchorMax = AnchorPoint;
+            _rectTransform.anchoredPosition = GetOffset(backgroundSize);
         }
 
-        // "HIDE"无非就是销毁屏幕上的对象。此函数可以随时调用
+        private Vector2 AnchorPoint => anchor switch
+        {
+            MessageAnchor.TopLeft => Vector2.up,
+            MessageAnchor.TopCenter => new Vector2(0.5f, 1),
+            MessageAnchor.TopRight => Vector2.one,
+            MessageAnchor.BottomLeft => Vector2.zero,
+            MessageAnchor.BottomCenter => new Vector2(0.5f, 0),
+            MessageAnchor.BottomRight => Vector2.right,
+            _ => Vector2.one * 0.5f
+        };
+
+        private Vector2 GetOffset(Vector2 size)
+        {
+            // 根节点以左下角为轴心，居中方向不应用边距。
+            return Vector2.Scale(Vector2.one - 2f * AnchorPoint, margin)
+                - Vector2.Scale(AnchorPoint, size);
+        }
+
+#if UNITY_EDITOR
+        private void OnDrawGizmosSelected()
+        {
+            if (Application.isPlaying || !messagePrefab || !(transform.parent is RectTransform parent)
+                || !(messagePrefab.Find("Background") is RectTransform background))
+                return;
+
+            Vector2 size = background.sizeDelta;
+            Vector2 center = Rect.NormalizedToPoint(parent.rect, AnchorPoint) + GetOffset(size) + size * 0.5f;
+            Matrix4x4 matrix = Gizmos.matrix;
+            Color color = Gizmos.color;
+            Gizmos.matrix = parent.localToWorldMatrix;
+            Gizmos.color = new Color(0.3f, 0.8f, 1f);
+            Gizmos.DrawWireCube(center, size);
+            Gizmos.color = color;
+            Gizmos.matrix = matrix;
+        }
+#endif
+
+        /// <summary>立即关闭当前消息。</summary>
         public static void Hide()
         {
             Instance?.HideInternal();
@@ -366,14 +378,13 @@ namespace Hanli.UI
 
         private void HideInternal()
         {
-            if (transform.childCount <= 0)
-                return;
-
-            for (int i = transform.childCount - 1; i >= 0; i--)
+            _isHiding = false;
+            _isStopped = false;
+            if (_currentMessage != null)
             {
-                Transform child = transform.GetChild(i);
-                if (child.gameObject.activeSelf)
-                    Destroy(child.gameObject);
+                _currentMessage.gameObject.SetActive(false);
+                Destroy(_currentMessage.gameObject);
+                _currentMessage = null;
             }
         }
 

@@ -11,6 +11,14 @@
 - UI 可见性控制
 - 响应式网格布局
 
+## 运行 Box Image Performance 示例
+
+1. 在 Unity 的 Package Manager 中选中 **Hanli UGUI Components**。
+2. 展开 **Samples**，点击 **Box Image Performance** 旁的 **Import**。
+3. 在 `Assets/Samples/Hanli UGUI Components/<版本号>/Box Image Performance/` 下打开 `BoxImagePerformance.unity`，进入 Play 模式。
+
+示例使用 100 个 BoxImage 展示不同的圆角、颜色和描边。点击右上角按钮或按空格键切换圆角动画。顶部每半秒刷新一次平均帧耗时和 FPS，统计范围包含整个场景。
+
 ## 创建 Box Image
 
 通过 `GameObject > UI > Hanli > Box Image` 创建 100 × 100 的白色矩形，初始圆角为 8。也可以直接在空的 UI 节点上添加 `BoxImage`。组件继承 `MaskableGraphic`，能作为按钮的 Target Graphic，不创建内容节点，也不管理布局。
@@ -38,6 +46,24 @@ box.RaycastShape = RaycastShape.Rounded;
 
 - `GameObject > UI > Hanli > Toast`：TextMeshPro 版本。
 - `GameObject > UI > Hanli > Toast - Legacy`：`UnityEngine.UI.Text` 版本。
+
+选中 Toast，在 Inspector 的 **默认显示位置** 选择七个方位之一。新建组件默认右上，Toast Demo 设为顶部居中。Margin 相对于父容器，居中方向忽略对应边距。开启 Scene 视图的 Gizmos 后，选中 Toast 可预览带图标消息的轮廓。运行时可用 `Toast.Anchor` 设置后续消息的位置。
+
+状态图标来自 [Lucide](https://lucide.dev/icons/) 的 `lucide-static@1.96.0`（circle-check、info、circle-alert、circle-x），授权见 [Lucide-LICENSE.txt](Package%20Resources/Lucide-LICENSE.txt)。
+
+两种模板都使用 BoxImage 圆角背景。可在 `Message Template/Background` 调整背景色、圆角和描边，在 `Icons` 调整各状态颜色。消息默认显示 3 秒，悬停暂停，点击关闭，新消息会替换当前消息。
+
+```csharp
+Toast.Show("保存成功", Toast.MessageType.Success);
+Toast.Show("点击关闭", 0f, Toast.MessageType.Info);
+Toast.Hide();
+```
+
+升级旧场景时，建议通过菜单重新创建 Toast 并迁移自定义配置。保留旧模板时请手动删除 `Timer` 子对象，并移除对 `showTimerRender` 和 `timerRectTransform` 的引用。旧版 Image 背景仍可使用。
+
+## 运行 Toast Demo 示例
+
+在 Package Manager 的 **Hanli UGUI Components > Samples** 中导入 **Toast Demo**，打开 `Assets/Samples/Hanli UGUI Components/<版本号>/Toast Demo/ToastDemo.unity` 并进入 Play 模式。点击第一排按钮切换成功、信息、警告、错误和无图标消息。点击 **Persistent** 显示常驻消息，点击消息或 **Dismiss** 关闭。
 
 ## 创建数字调节器
 

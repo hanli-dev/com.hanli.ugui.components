@@ -5,8 +5,20 @@
     "email": "xhldyx2010@163.com",
     "url": "https://xionghanli.github.io"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "displayName": "Hanli UGUI Components",
   "description": "\u901a\u7528 UGUI \u7ec4\u4ef6\u5e93",
-  "unity": "2021.3"
+  "unity": "2021.3",
+  "samples": [
+    {
+      "displayName": "Box Image Performance",
+      "description": "在 100 个 BoxImage 上对比静态显示与圆角动画的帧耗时和 FPS。",
+      "path": "Samples~/BoxImagePerformance"
+    },
+    {
+      "displayName": "Toast Demo",
+      "description": "体验五种 Toast 消息、自动关闭与常驻提示。",
+      "path": "Samples~/ToastDemo"
+    }
+  ]
 }

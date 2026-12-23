@@ -16,11 +16,7 @@ namespace Hanli.UI.Editor
         private const string MenuPath = "GameObject/UI/Hanli/Toast";
         private const string LegacyMenuPath = "GameObject/UI/Hanli/Toast - Legacy";
         private const string ResourceRoot = "Packages/com.hanli.ugui.components/Package Resources/";
-        private const string BackgroundSpritePath = "UI/Skin/Background.psd";
-
-        private static readonly Vector2 MessageSize = new Vector2(640f, 80f);
-        private static readonly Color BackgroundColor = new Color32(67, 67, 67, 200);
-        private static readonly Color TimerColor = new Color32(255, 255, 255, 100);
+        private static readonly Vector2 MessageSize = new Vector2(420f, 68f);
 
         [MenuItem(MenuPath, false, 2100)]
         private static void CreateToast(MenuCommand menuCommand)
@@ -63,43 +59,45 @@ namespace Hanli.UI.Editor
 
         private static GameObject CreateMessageTemplate(Transform parent, bool useLegacyText)
         {
-            Sprite backgroundSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(BackgroundSpritePath);
-
             GameObject template = CreateUIObject("Message Template", parent, typeof(ToastMessage));
             SetRect(template, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, MessageSize);
 
-            GameObject background = CreateUIObject("Background", template.transform, typeof(Image));
+            GameObject background = CreateUIObject("Background", template.transform, typeof(BoxImage));
             SetRect(background, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, MessageSize);
-            ConfigureImage(background, backgroundSprite, BackgroundColor, Image.Type.Sliced);
+            BoxImage box = background.GetComponent<BoxImage>();
+            box.color = new Color32(29, 36, 52, 250);
+            box.Radius = 16f;
+            box.BorderEnabled = true;
+            box.BorderColor = new Color32(197, 217, 255, 65);
+            box.RaycastShape = RaycastShape.Rounded;
 
             GameObject textObject = CreateUIObject(
                 "Text",
                 template.transform,
                 useLegacyText ? typeof(Text) : typeof(TextMeshProUGUI));
-            SetRect(textObject, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(40f, 0f), new Vector2(540f, 60f));
+            SetRect(textObject, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(20f, 0f), new Vector2(340f, 48f));
+            textObject.GetComponent<Graphic>().raycastTarget = false;
             ConfigureText(textObject, useLegacyText);
 
             GameObject icons = CreateUIObject("Icons", template.transform);
             SetRect(icons, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(100f, 100f));
-            CreateIcon("Warning", "alert.png", icons.transform);
-            CreateIcon("Info", "info.png", icons.transform);
-            CreateIcon("Error", "error.png", icons.transform);
-            CreateIcon("Success", "success.png", icons.transform);
-
-            GameObject timer = CreateUIObject("Timer", template.transform, typeof(Image));
-            SetRect(timer, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.one * 0.5f, new Vector2(0f, -12f), new Vector2(640f, 4f));
-            ConfigureImage(timer, backgroundSprite, TimerColor, Image.Type.Sliced);
+            CreateIcon("Warning", "alert.png", icons.transform, new Color32(255, 193, 91, 255));
+            CreateIcon("Info", "info.png", icons.transform, new Color32(111, 183, 255, 255));
+            CreateIcon("Error", "error.png", icons.transform, new Color32(255, 119, 134, 255));
+            CreateIcon("Success", "success.png", icons.transform, new Color32(77, 224, 171, 255));
 
             return template;
         }
 
-        private static void CreateIcon(string objectName, string fileName, Transform parent)
+        private static void CreateIcon(string objectName, string fileName, Transform parent, Color color)
         {
             GameObject iconObject = CreateUIObject(objectName, parent, typeof(Image));
-            SetRect(iconObject, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(-270f, 0f), new Vector2(40f, 40f));
+            SetRect(iconObject, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(-177f, 0f), new Vector2(26f, 26f));
 
             Image image = iconObject.GetComponent<Image>();
             image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ResourceRoot + fileName);
+            image.raycastTarget = false;
+            image.color = color;
             image.enabled = false;
         }
 
@@ -115,21 +113,13 @@ namespace Hanli.UI.Editor
             return gameObject;
         }
 
-        private static void ConfigureImage(GameObject gameObject, Sprite sprite, Color color, Image.Type type)
-        {
-            Image image = gameObject.GetComponent<Image>();
-            image.sprite = sprite;
-            image.color = color;
-            image.type = type;
-        }
-
         private static void ConfigureText(GameObject gameObject, bool useLegacyText)
         {
             if (useLegacyText)
             {
                 Text text = gameObject.GetComponent<Text>();
                 text.text = "Toast message";
-                text.fontSize = 24;
+                text.fontSize = 18;
                 text.color = Color.white;
                 text.alignment = TextAnchor.MiddleLeft;
                 return;
@@ -137,7 +127,7 @@ namespace Hanli.UI.Editor
 
             TextMeshProUGUI tmpText = gameObject.GetComponent<TextMeshProUGUI>();
             tmpText.text = "Toast message";
-            tmpText.fontSize = 24f;
+            tmpText.fontSize = 18f;
             tmpText.color = Color.white;
             tmpText.alignment = TextAlignmentOptions.Left;
         }
