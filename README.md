@@ -47,7 +47,7 @@ box.RaycastShape = RaycastShape.Rounded;
 - `GameObject > UI > Hanli > Toast`：TextMeshPro 版本。
 - `GameObject > UI > Hanli > Toast - Legacy`：`UnityEngine.UI.Text` 版本。
 
-选中 Toast，在 Inspector 的 **默认显示位置** 选择七个方位之一。新建组件默认右上，Toast Demo 设为顶部居中。Margin 相对于父容器，居中方向忽略对应边距。开启 Scene 视图的 Gizmos 后，选中 Toast 可预览带图标消息的轮廓。运行时可用 `Toast.Anchor` 设置后续消息的位置。
+选中 Toast，在 Inspector 的 **Message Position** 中直接点击七个方形锚点按钮之一。当前方位高亮显示，悬停可查看方位提示。新建组件默认右上，Toast Demo 设为顶部居中。Margin 使用默认的 Vector2 输入框，X 和 Y 均可编辑。消息相对于父容器定位，运行时忽略居中方向的边距。开启 Scene 视图的 Gizmos 后，选中 Toast 可预览带图标消息的轮廓。运行时可用 `Toast.Anchor` 设置后续消息的位置。
 
 状态图标来自 [Lucide](https://lucide.dev/icons/) 的 `lucide-static@1.96.0`（circle-check、info、circle-alert、circle-x），授权见 [Lucide-LICENSE.txt](Package%20Resources/Lucide-LICENSE.txt)。
 
